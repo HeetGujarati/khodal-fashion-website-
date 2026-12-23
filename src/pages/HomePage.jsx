@@ -5,95 +5,69 @@ import { WatchSpecsBanner } from '../components/home/WatchSpecsBanner';
 import { ProductCard } from '../components/product/ProductCard';
 import { Testimonials } from '@/components/ui/demo';
 import { useStore } from '../context/StoreContext';
+import { matchesCategory } from '../data/categories';
 import { Star, CheckCircle, ArrowRight } from 'lucide-react';
 import { WhatsAppIcon as MessageCircle } from '../components/common/BrandIcons';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const HomePage = ({ setCurrentView, onSelectProduct }) => {
-  const { products, storeConfig } = useStore();
-  const [activeTab, setActiveTab] = useState('trending'); // 'trending' | 'bestsellers' | 'automatic'
+  const { products, storeConfig, setSelectedCategory } = useStore();
+  const [activeTab, setActiveTab] = useState('trending'); // 'trending' | 'bestseller' | 'watches' | 'goggles' | 'perfumes'
 
-  const trendingProducts = products.filter(p => p.isTrending);
-  const bestSellers = products.filter(p => p.isBestSeller);
-  const automaticWatches = products.filter(p => p.category === 'automatic');
+  const tabs = [
+    { id: 'trending', label: 'Trending Now' },
+    { id: 'bestseller', label: 'Bestseller' },
+    { id: 'watches', label: 'Watches' },
+    { id: 'goggles', label: 'Goggles' },
+    { id: 'perfumes', label: 'Perfumes' }
+  ];
 
-  const displayedProducts = activeTab === 'bestsellers' 
-    ? bestSellers 
-    : activeTab === 'automatic' 
-      ? automaticWatches 
-      : trendingProducts;
+  const displayedProducts = activeTab === 'trending'
+    ? products.filter((p) => p.isTrending)
+    : products.filter((p) => matchesCategory(p, activeTab));
 
   const cleanPhone = storeConfig.whatsappNumber.replace(/[^0-9]/g, '');
 
   return (
     <div>
       {/* 1. Hero Showcase */}
-      <HeroBanner onExploreClick={() => setCurrentView('shop')} />
+      <HeroBanner onExploreClick={() => { setSelectedCategory('all'); setCurrentView('shop'); }} />
 
       {/* 2. Trending Categories Section */}
       <CategoryPills onCategorySelect={() => setCurrentView('shop')} />
 
-      {/* 3. Featured Watches Showcase */}
+      {/* 3. Featured Collection Showcase */}
       <section style={{ padding: '5rem 0', background: 'var(--bg-main)' }}>
         <div className="container">
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: '2.75rem' }}>
             <span style={{ fontSize: '0.74rem', textTransform: 'uppercase', letterSpacing: '0.16em', color: 'var(--gold-primary)', fontWeight: 700 }}>
-              CURATED TIMEPIECES
+              CURATED COLLECTION
             </span>
             <h2 style={{ fontSize: 'clamp(1.9rem, 4vw, 2.7rem)', color: 'var(--text-primary)', marginTop: '0.35rem', marginBottom: '1.25rem', fontWeight: 600 }}>
-              Explore Khodal Fashion Signature Watches
+              Explore Khodal Fashion Signature Picks
             </h2>
 
             {/* Filter Tabs */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.5rem', background: '#FFFFFF', padding: '0.35rem', borderRadius: '35px', border: '1px solid var(--border-subtle)', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
-              <button
-                onClick={() => setActiveTab('trending')}
-                style={{
-                  padding: '0.55rem 1.4rem',
-                  borderRadius: '30px',
-                  background: activeTab === 'trending' ? '#121826' : 'transparent',
-                  color: activeTab === 'trending' ? '#FFFFFF' : 'var(--text-secondary)',
-                  fontWeight: 600,
-                  fontSize: '0.84rem',
-                  border: 'none',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s'
-                }}
-              >
-                Trending Now
-              </button>
-              <button
-                onClick={() => setActiveTab('bestsellers')}
-                style={{
-                  padding: '0.55rem 1.4rem',
-                  borderRadius: '30px',
-                  background: activeTab === 'bestsellers' ? '#121826' : 'transparent',
-                  color: activeTab === 'bestsellers' ? '#FFFFFF' : 'var(--text-secondary)',
-                  fontWeight: 600,
-                  fontSize: '0.84rem',
-                  border: 'none',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s'
-                }}
-              >
-                Best Sellers
-              </button>
-              <button
-                onClick={() => setActiveTab('automatic')}
-                style={{
-                  padding: '0.55rem 1.4rem',
-                  borderRadius: '30px',
-                  background: activeTab === 'automatic' ? '#121826' : 'transparent',
-                  color: activeTab === 'automatic' ? '#FFFFFF' : 'var(--text-secondary)',
-                  fontWeight: 600,
-                  fontSize: '0.84rem',
-                  border: 'none',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s'
-                }}
-              >
-                Automatic Mechanical
-              </button>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.45rem', background: '#FFFFFF', padding: '0.35rem', borderRadius: '35px', border: '1px solid var(--border-subtle)', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    padding: '0.52rem 1.25rem',
+                    borderRadius: '30px',
+                    background: activeTab === tab.id ? '#121826' : 'transparent',
+                    color: activeTab === tab.id ? '#FFFFFF' : 'var(--text-secondary)',
+                    fontWeight: 600,
+                    fontSize: '0.84rem',
+                    border: 'none',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -105,22 +79,41 @@ export const HomePage = ({ setCurrentView, onSelectProduct }) => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.35 }}
-              style={{
+              style={displayedProducts.length > 0 ? {
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
                 gap: '1.75rem'
-              }}
+              } : {}}
             >
-              {displayedProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onSelectProduct={(p) => {
-                    onSelectProduct(p);
-                    setCurrentView('product-detail');
-                  }}
-                />
-              ))}
+              {displayedProducts.length > 0 ? (
+                displayedProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onSelectProduct={(p) => {
+                      onSelectProduct(p);
+                      setCurrentView('product-detail');
+                    }}
+                  />
+                ))
+              ) : (
+                <div style={{ textAlign: 'center', padding: '3rem 1.5rem', background: '#FFFFFF', borderRadius: '14px', border: '1px solid var(--border-subtle)' }}>
+                  <h4 style={{ fontSize: '1.15rem', color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
+                    New {tabs.find((t) => t.id === activeTab)?.label} Collection Coming Soon
+                  </h4>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
+                    Message us on WhatsApp for early access photos and pricing.
+                  </p>
+                  <a
+                    href={`https://api.whatsapp.com/send?phone=91${cleanPhone}&text=${encodeURIComponent(`Hello Khodal Fashion! Please share your latest ${activeTab} collection.`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-whatsapp btn-sm"
+                  >
+                    Ask on WhatsApp
+                  </a>
+                </div>
+              )}
             </motion.div>
           </AnimatePresence>
 
@@ -130,10 +123,13 @@ export const HomePage = ({ setCurrentView, onSelectProduct }) => {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               className="btn btn-outline-gold btn-lg"
-              onClick={() => setCurrentView('shop')}
+              onClick={() => {
+                setSelectedCategory(activeTab === 'trending' ? 'all' : activeTab);
+                setCurrentView('shop');
+              }}
               style={{ gap: '0.6rem' }}
             >
-              <span>View All 50+ Models in Catalog</span>
+              <span>View Full Catalog</span>
               <ArrowRight size={17} />
             </motion.button>
           </div>

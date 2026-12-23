@@ -152,9 +152,17 @@ export const StoreProvider = ({ children }) => {
     }, 3500);
   };
 
-  // Add Watch (DB + State + LocalStorage)
+  // Add Product (DB + State + LocalStorage)
   const addProduct = async (productData) => {
     setProducts((prev) => [productData, ...prev]);
+    if (isSupabaseConfigured()) {
+      await insertProductToDB(productData);
+    }
+  };
+
+  // Update Product (DB + State + LocalStorage) - used for Bestseller toggle / edits
+  const updateProduct = async (productData) => {
+    setProducts((prev) => prev.map((p) => (p.id === productData.id ? { ...p, ...productData } : p)));
     if (isSupabaseConfigured()) {
       await insertProductToDB(productData);
     }
@@ -354,6 +362,7 @@ export const StoreProvider = ({ children }) => {
       products,
       setProducts,
       addProduct,
+      updateProduct,
       deleteProduct,
       orders,
       setOrders,

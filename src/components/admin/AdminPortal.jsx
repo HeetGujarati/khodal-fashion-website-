@@ -24,11 +24,13 @@ import {
   LogOut,
   KeyRound,
   Layers,
-  Sparkles
+  Sparkles,
+  Star
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ImageUploadDropzone } from './ImageUploadDropzone';
 import { KhodalLogo } from '../common/KhodalLogo';
+import { CATEGORY_GROUPS, PRODUCT_CATEGORIES, matchesCategory, getCategoryLabel } from '../../data/categories';
 
 export const AdminPortal = ({ onBackToStore }) => {
   const { 
@@ -36,6 +38,7 @@ export const AdminPortal = ({ onBackToStore }) => {
     updateStoreConfig, 
     products, 
     addProduct, 
+    updateProduct,
     deleteProduct, 
     orders, 
     showToast 
@@ -86,16 +89,18 @@ export const AdminPortal = ({ onBackToStore }) => {
   // Store Settings Form
   const [configForm, setConfigForm] = useState({ ...storeConfig });
 
-  // Add Product Form State (Supports Up to 3 Photo Slots & Up to 3 Product Editions / Dial Variants)
+  // Add Product Form State (Supports Up to 3 Photo Slots & Up to 3 Product Editions / Variants)
   const [newWatch, setNewWatch] = useState({
     title: '',
     brand: 'Khodal Fashion',
-    category: 'mens-watches',
+    category: 'watches-mens',
+    isBestSeller: false,
+    isTrending: false,
     price: '',
     originalPrice: '',
     stock: 5,
-    images: ['', '', ''], // 3 Photo Slots (Slot 1: Main Dial, Slot 2: Wrist Shot, Slot 3: Caseback)
-    description: 'Master craftsmanship luxury timepiece engineered with high-precision movement and solid 316L stainless steel bracelet.',
+    images: ['', '', ''], // 3 Photo Slots (Slot 1: Primary, Slot 2: Secondary, Slot 3: Detail/Box)
+    description: 'Premium quality luxury product curated by Khodal Fashion with assured quality check and presentation box packaging.',
     movement: 'High-Precision Calibre',
     caseDiameter: '42mm',
     glass: 'Sapphire Crystal Anti-Reflective',
@@ -103,8 +108,8 @@ export const AdminPortal = ({ onBackToStore }) => {
     strap: 'Solid 316L Stainless Steel',
     variants: [
       { name: 'Standard Edition', colorCode: '#1e293b', inStock: true, enabled: true },
-      { name: 'Tiffany Blue Dial', colorCode: '#38bdf8', inStock: true, enabled: true },
-      { name: 'Obsidian Black Dial', colorCode: '#0f172a', inStock: true, enabled: true }
+      { name: 'Tiffany Blue Dial', colorCode: '#38bdf8', inStock: true, enabled: false },
+      { name: 'Obsidian Black Dial', colorCode: '#0f172a', inStock: true, enabled: false }
     ]
   });
 
@@ -126,7 +131,7 @@ export const AdminPortal = ({ onBackToStore }) => {
     const matchesSearch = p.title.toLowerCase().includes(productSearch.toLowerCase()) || 
                           (p.brand && p.brand.toLowerCase().includes(productSearch.toLowerCase())) ||
                           (p.sku && p.sku.toLowerCase().includes(productSearch.toLowerCase()));
-    const matchesCat = selectedCategoryFilter === 'all' || p.category === selectedCategoryFilter;
+    const matchesCat = matchesCategory(p, selectedCategoryFilter);
     return matchesSearch && matchesCat;
   });
 
@@ -168,10 +173,13 @@ export const AdminPortal = ({ onBackToStore }) => {
       : [{ name: 'Standard Edition', colorCode: '#1e293b', inStock: true }];
 
     const productToAdd = {
-      id: `watch-${Date.now()}`,
+      id: `${newWatch.category.split('-')[0]}-${Date.now()}`,
       title: newWatch.title,
       brand: newWatch.brand || 'Khodal Fashion',
       category: newWatch.category,
+      isBestSeller: Boolean(newWatch.isBestSeller),
+      isTrending: Boolean(newWatch.isTrending),
+      isNew: true,
       sku: `KF-${Math.floor(1000 + Math.random() * 9000)}`,
       price: priceNum,
       originalPrice: origNum,
@@ -192,18 +200,20 @@ export const AdminPortal = ({ onBackToStore }) => {
     };
 
     await addProduct(productToAdd);
-    showToast(`Timepiece "${productToAdd.title}" published with ${finalImages.length} photo(s) & ${finalVariants.length} edition(s)!`, 'success');
+    showToast(`"${productToAdd.title}" published under ${getCategoryLabel(productToAdd.category)}!`, 'success');
     
     // Reset form
     setNewWatch({
       title: '',
       brand: 'Khodal Fashion',
-      category: 'mens-watches',
+      category: 'watches-mens',
+      isBestSeller: false,
+      isTrending: false,
       price: '',
       originalPrice: '',
       stock: 5,
       images: ['', '', ''],
-      description: 'Master craftsmanship luxury timepiece engineered with high-precision movement and solid 316L stainless steel bracelet.',
+      description: 'Premium quality luxury product curated by Khodal Fashion with assured quality check and presentation box packaging.',
       movement: 'High-Precision Calibre',
       caseDiameter: '42mm',
       glass: 'Sapphire Crystal Anti-Reflective',
@@ -211,12 +221,21 @@ export const AdminPortal = ({ onBackToStore }) => {
       strap: 'Solid 316L Stainless Steel',
       variants: [
         { name: 'Standard Edition', colorCode: '#1e293b', inStock: true, enabled: true },
-        { name: 'Tiffany Blue Dial', colorCode: '#38bdf8', inStock: true, enabled: true },
-        { name: 'Obsidian Black Dial', colorCode: '#0f172a', inStock: true, enabled: true }
+        { name: 'Tiffany Blue Dial', colorCode: '#38bdf8', inStock: true, enabled: false },
+        { name: 'Obsidian Black Dial', colorCode: '#0f172a', inStock: true, enabled: false }
       ]
     });
 
     setActiveTab('products');
+  };
+
+  const handleToggleBestSeller = async (prod) => {
+    const nextVal = !prod.isBestSeller;
+    await updateProduct({ ...prod, isBestSeller: nextVal });
+    showToast(
+      nextVal ? `"${prod.title}" marked as Bestseller!` : `"${prod.title}" removed from Bestseller.`,
+      'success'
+    );
   };
 
   const handleDeleteProduct = async (id, title) => {
@@ -506,7 +525,7 @@ export const AdminPortal = ({ onBackToStore }) => {
             }}
           >
             <Plus size={18} />
-            <span>Add New Watch</span>
+            <span>Add New Product</span>
           </button>
 
           <button
@@ -759,7 +778,7 @@ export const AdminPortal = ({ onBackToStore }) => {
                             <div style={{ display: 'flex', gap: '0.5rem', fontSize: '0.74rem', color: '#64748B' }}>
                               <span>SKU: {prod.sku}</span>
                               <span>•</span>
-                              <span style={{ textTransform: 'capitalize' }}>{prod.category}</span>
+                              <span>{getCategoryLabel(prod.category)}</span>
                             </div>
                           </div>
                         </div>
@@ -846,11 +865,17 @@ export const AdminPortal = ({ onBackToStore }) => {
                     style={{ padding: '0.5rem 0.85rem', borderRadius: '8px', border: '1px solid #E2E8F0', background: '#FFFFFF', fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}
                   >
                     <option value="all">All Categories ({products.length})</option>
-                    <option value="mens-watches">Men's Luxury</option>
-                    <option value="automatic">Automatic & Skeleton</option>
-                    <option value="chronograph">Chronograph & Sports</option>
-                    <option value="ladies-watches">Ladies Elegance</option>
-                    <option value="luxury-limited">Masterpiece & Limited</option>
+                    <option value="bestseller">★ Bestseller ({products.filter(p => p.isBestSeller).length})</option>
+                    {CATEGORY_GROUPS.map((group) => (
+                      <optgroup key={group.id} label={group.name}>
+                        <option value={group.id}>All {group.name} ({products.filter(p => matchesCategory(p, group.id)).length})</option>
+                        {group.subcategories.map((sub) => (
+                          <option key={sub.id} value={sub.id}>
+                            {group.name} — {sub.name} ({products.filter(p => matchesCategory(p, sub.id)).length})
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
                   </select>
 
                   <button
@@ -858,21 +883,21 @@ export const AdminPortal = ({ onBackToStore }) => {
                     style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'linear-gradient(135deg, #D4AF37 0%, #AA820A 100%)', color: '#FFFFFF', border: 'none', padding: '0.55rem 1rem', borderRadius: '8px', fontWeight: 700, fontSize: '0.84rem', cursor: 'pointer' }}
                   >
                     <Plus size={16} />
-                    <span>Add New Watch</span>
+                    <span>Add New Product</span>
                   </button>
                 </div>
               </div>
 
               {/* Products Table with Smooth Mobile Horizontal Scrolling */}
               <div style={{ background: '#FFFFFF', borderRadius: '14px', border: '1px solid #E2E8F0', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-                <table style={{ width: '100%', minWidth: '660px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.86rem' }}>
+                <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.86rem' }}>
                   <thead>
                     <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', color: '#475569', fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                      <th style={{ padding: '1rem 1.25rem' }}>Watch Details</th>
+                      <th style={{ padding: '1rem 1.25rem' }}>Product Details</th>
                       <th style={{ padding: '1rem 1.25rem' }}>Category</th>
                       <th style={{ padding: '1rem 1.25rem' }}>Selling Price</th>
                       <th style={{ padding: '1rem 1.25rem' }}>Stock</th>
-                      <th style={{ padding: '1rem 1.25rem' }}>Movement / Specs</th>
+                      <th style={{ padding: '1rem 1.25rem' }}>Bestseller</th>
                       <th style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>Actions</th>
                     </tr>
                   </thead>
@@ -894,8 +919,8 @@ export const AdminPortal = ({ onBackToStore }) => {
                         </td>
 
                         <td style={{ padding: '1rem 1.25rem' }}>
-                          <span style={{ background: '#F1F5F9', color: '#334155', padding: '3px 8px', borderRadius: '6px', fontSize: '0.76rem', fontWeight: 600, textTransform: 'capitalize' }}>
-                            {prod.category}
+                          <span style={{ background: '#F1F5F9', color: '#334155', padding: '4px 9px', borderRadius: '6px', fontSize: '0.76rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                            {getCategoryLabel(prod.category)}
                           </span>
                         </td>
 
@@ -914,9 +939,29 @@ export const AdminPortal = ({ onBackToStore }) => {
                           </span>
                         </td>
 
-                        <td style={{ padding: '1rem 1.25rem', color: '#64748B', fontSize: '0.78rem' }}>
-                          <div>{prod.specs?.movement || 'Precision Calibre'}</div>
-                          <span style={{ color: '#94A3B8' }}>{prod.specs?.caseDiameter || '42mm'} • {prod.specs?.glass || 'Sapphire'}</span>
+                        <td style={{ padding: '1rem 1.25rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleBestSeller(prod)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '4px 10px',
+                              borderRadius: '20px',
+                              fontSize: '0.74rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              border: prod.isBestSeller ? '1px solid #F59E0B' : '1px solid #CBD5E1',
+                              background: prod.isBestSeller ? '#FEF3C7' : '#FFFFFF',
+                              color: prod.isBestSeller ? '#B45309' : '#64748B',
+                              transition: 'all 0.15s ease'
+                            }}
+                            title="Toggle Bestseller status"
+                          >
+                            <Star size={12} fill={prod.isBestSeller ? '#D97706' : 'none'} color={prod.isBestSeller ? '#D97706' : '#94A3B8'} />
+                            <span>{prod.isBestSeller ? 'Bestseller' : 'Mark'}</span>
+                          </button>
                         </td>
 
                         <td style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>
@@ -935,7 +980,7 @@ export const AdminPortal = ({ onBackToStore }) => {
                     {filteredProducts.length === 0 && (
                       <tr>
                         <td colSpan={6} style={{ padding: '3rem', textAlign: 'center', color: '#64748B' }}>
-                          No watches matched your search query.
+                          No products matched your search or category filter.
                         </td>
                       </tr>
                     )}
@@ -950,9 +995,9 @@ export const AdminPortal = ({ onBackToStore }) => {
             <div style={{ maxWidth: '860px', margin: '0 auto' }}>
               <div style={{ background: '#FFFFFF', borderRadius: '16px', border: '1px solid #E2E8F0', padding: '2rem', boxShadow: '0 4px 16px rgba(0,0,0,0.02)' }}>
                 <div style={{ borderBottom: '1px solid #E2E8F0', paddingBottom: '1.25rem', marginBottom: '1.5rem' }}>
-                  <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>Publish New Timepiece</h2>
+                  <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#0F172A' }}>Publish New Product</h2>
                   <p style={{ fontSize: '0.82rem', color: '#64748B', margin: '4px 0 0 0' }}>
-                    Add photos, specifications, and editions for the Khodal Fashion luxury catalog.
+                    Add Watches, Goggles, or Perfumes (Mens / Womens) with up to 3 photos and variants.
                   </p>
                 </div>
 
@@ -962,7 +1007,7 @@ export const AdminPortal = ({ onBackToStore }) => {
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
                       <div>
                         <label style={{ display: 'block', fontSize: '0.86rem', fontWeight: 700, color: '#0F172A', margin: 0 }}>
-                          Watch Photos (Up to 3 Photo Angles)
+                          Product Photos (Up to 3 Photo Angles)
                         </label>
                         <span style={{ fontSize: '0.78rem', color: '#64748B' }}>
                           Slot 1 is the primary storefront photo. Add wrist and caseback photos in slots 2 & 3.
@@ -1092,13 +1137,17 @@ export const AdminPortal = ({ onBackToStore }) => {
                       <select
                         value={newWatch.category}
                         onChange={(e) => setNewWatch({ ...newWatch, category: e.target.value })}
-                        style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.88rem' }}
+                        style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '8px', border: '1px solid #CBD5E1', fontSize: '0.88rem', fontWeight: 600 }}
                       >
-                        <option value="mens-watches">Men's Luxury</option>
-                        <option value="automatic">Automatic & Skeleton</option>
-                        <option value="chronograph">Chronograph & Sports</option>
-                        <option value="ladies-watches">Ladies Elegance</option>
-                        <option value="luxury-limited">Masterpiece & Limited</option>
+                        {CATEGORY_GROUPS.map((group) => (
+                          <optgroup key={group.id} label={group.name}>
+                            {group.subcategories.map((sub) => (
+                              <option key={sub.id} value={sub.id}>
+                                {group.name} — {sub.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
                       </select>
                     </div>
 
@@ -1115,9 +1164,33 @@ export const AdminPortal = ({ onBackToStore }) => {
                     </div>
                   </div>
 
+                  {/* Bestseller & Trending Badges */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', background: '#FAF8F4', padding: '1rem 1.25rem', borderRadius: '10px', border: '1px solid #E8DFCE' }}>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', fontSize: '0.86rem', fontWeight: 700, color: '#0F172A' }}>
+                      <input
+                        type="checkbox"
+                        checked={newWatch.isBestSeller}
+                        onChange={(e) => setNewWatch({ ...newWatch, isBestSeller: e.target.checked })}
+                        style={{ width: '17px', height: '17px', accentColor: '#D4AF37', cursor: 'pointer' }}
+                      />
+                      <Star size={15} fill={newWatch.isBestSeller ? '#D97706' : 'none'} color="#D97706" />
+                      <span>Add to Bestseller Collection</span>
+                    </label>
+
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer', fontSize: '0.86rem', fontWeight: 700, color: '#0F172A' }}>
+                      <input
+                        type="checkbox"
+                        checked={newWatch.isTrending}
+                        onChange={(e) => setNewWatch({ ...newWatch, isTrending: e.target.checked })}
+                        style={{ width: '17px', height: '17px', accentColor: '#0F172A', cursor: 'pointer' }}
+                      />
+                      <span>Show in Trending Now</span>
+                    </label>
+                  </div>
+
                   {/* Specifications */}
                   <div style={{ background: '#F8FAFC', padding: '1.25rem', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
-                    <h4 style={{ fontSize: '0.9rem', fontWeight: 700, margin: '0 0 0.85rem 0' }}>Horology Specifications</h4>
+                    <h4 style={{ fontSize: '0.9rem', fontWeight: 700, margin: '0 0 0.85rem 0' }}>Product Specifications</h4>
                     <div className="admin-form-row-3">
                       <div>
                         <label style={{ display: 'block', fontSize: '0.78rem', color: '#64748B', marginBottom: '0.3rem' }}>Movement</label>

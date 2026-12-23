@@ -1,59 +1,83 @@
-import React, { useState } from 'react';
-import { 
-  ShoppingBag, 
-  Heart, 
-  Search, 
-  Menu, 
-  X, 
-  Watch
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  ShoppingBag,
+  Heart,
+  Search,
+  Menu,
+  X,
+  ChevronDown,
+  ChevronRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useStore } from '../../context/StoreContext';
 import { KhodalLogo } from '../common/KhodalLogo';
+import { CATEGORY_GROUPS } from '../../data/categories';
 
 export const Navbar = ({ currentView, setCurrentView }) => {
-  const { 
-    cartTotalItems, 
-    setIsCartOpen, 
-    wishlist, 
-    searchQuery, 
+  const {
+    cartTotalItems,
+    setIsCartOpen,
+    wishlist,
+    searchQuery,
     setSearchQuery,
+    selectedCategory,
     setSelectedCategory,
     storeConfig
   } = useStore();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showSearchInput, setShowSearchInput] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState(null); // 'watches' | 'goggles' | 'perfumes' | null
+  const [mobileExpanded, setMobileExpanded] = useState({
+    watches: true,
+    goggles: false,
+    perfumes: false
+  });
+  const navRef = useRef(null);
 
-  const navItems = [
-    { id: 'home', label: 'Home' },
-    { id: 'shop', label: 'All Watches', category: 'all' },
-    { id: 'mens', label: "Men's Luxury", category: 'mens-watches' },
-    { id: 'automatic', label: 'Automatic', category: 'automatic' },
-    { id: 'chrono', label: 'Chronograph', category: 'chronograph' },
-    { id: 'ladies', label: 'Ladies', category: 'ladies-watches' },
-    { id: 'track', label: 'Track Order' }
-  ];
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (navRef.current && !navRef.current.contains(e.target)) {
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
-  const handleNavClick = (item) => {
-    if (item.category) {
-      setSelectedCategory(item.category);
-      setCurrentView('shop');
-    } else if (item.id === 'track') {
-      setCurrentView('track');
-    } else if (item.id === 'home') {
-      setCurrentView('home');
-    }
+  const navigateToCategory = (categoryId) => {
+    setSelectedCategory(categoryId);
+    setCurrentView('shop');
+    setOpenDropdown(null);
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const navigateToView = (view) => {
+    setCurrentView(view);
+    setOpenDropdown(null);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const isGroupActive = (groupId) => {
+    if (currentView !== 'shop') return false;
+    if (groupId === 'watches') {
+      return ['watches', 'watches-mens', 'watches-womens', 'mens-watches', 'ladies-watches', 'automatic', 'chronograph', 'luxury-limited'].includes(selectedCategory);
+    }
+    return selectedCategory === groupId || selectedCategory.startsWith(`${groupId}-`);
+  };
+
+  const toggleMobileGroup = (groupId) => {
+    setMobileExpanded((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
+
   return (
     <>
-      <nav className="navbar">
+      <nav className="navbar" ref={navRef}>
         <div className="container navbar-inner">
           {/* Mobile Menu Button */}
-          <button 
+          <button
             className="btn-icon d-lg-none"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open navigation menu"
@@ -63,9 +87,9 @@ export const Navbar = ({ currentView, setCurrentView }) => {
           </button>
 
           {/* Brand Logo - Khodal Fashion */}
-          <motion.div 
+          <motion.div
             className="nav-brand"
-            onClick={() => { setCurrentView('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            onClick={() => navigateToView('home')}
             style={{ cursor: 'pointer' }}
             whileHover={{ scale: 1.02 }}
             transition={{ duration: 0.2 }}
@@ -73,24 +97,102 @@ export const Navbar = ({ currentView, setCurrentView }) => {
             <KhodalLogo size={42} rounded="10px" />
             <div className="nav-brand-text">
               <h1>KHODAL FASHION</h1>
-              <span>HAUTE HORLOGERIE</span>
+              <span>WATCHES • GOGGLES • PERFUMES</span>
             </div>
           </motion.div>
 
           {/* Desktop Navigation Links */}
           <ul className="nav-links">
-            {navItems.map((item) => (
-              <li key={item.id}>
-                <span
-                  className={`nav-link ${
-                    (currentView === item.id || (currentView === 'shop' && item.category)) ? 'active' : ''
-                  }`}
-                  onClick={() => handleNavClick(item)}
+            <li>
+              <span
+                className={`nav-link ${currentView === 'home' ? 'active' : ''}`}
+                onClick={() => navigateToView('home')}
+              >
+                Home
+              </span>
+            </li>
+
+            {CATEGORY_GROUPS.map((group) => {
+              const active = isGroupActive(group.id);
+              const isOpen = openDropdown === group.id;
+              return (
+                <li
+                  key={group.id}
+                  className="nav-dropdown-wrapper"
+                  onMouseEnter={() => setOpenDropdown(group.id)}
+                  onMouseLeave={() => setOpenDropdown(null)}
                 >
-                  {item.label}
-                </span>
-              </li>
-            ))}
+                  <span
+                    className={`nav-link nav-dropdown-trigger ${active ? 'active' : ''}`}
+                    onClick={() => setOpenDropdown((prev) => (prev === group.id ? null : group.id))}
+                    role="button"
+                    aria-expanded={isOpen}
+                    aria-haspopup="menu"
+                  >
+                    <span>{group.name}</span>
+                    <ChevronDown
+                      size={14}
+                      style={{
+                        transition: 'transform 0.2s ease',
+                        transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)'
+                      }}
+                    />
+                  </span>
+
+                  <AnimatePresence>
+                    {isOpen && (
+                      <motion.div
+                        className="nav-dropdown-menu"
+                        role="menu"
+                        initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                        transition={{ duration: 0.16, ease: 'easeOut' }}
+                      >
+                        <button
+                          type="button"
+                          className={`nav-dropdown-item ${currentView === 'shop' && selectedCategory === group.id ? 'active' : ''}`}
+                          onClick={() => navigateToCategory(group.id)}
+                        >
+                          <span>All {group.name}</span>
+                          <ChevronRight size={14} color="var(--gold-primary)" />
+                        </button>
+                        <div className="nav-dropdown-divider" />
+                        {group.subcategories.map((sub) => (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            className={`nav-dropdown-item ${currentView === 'shop' && selectedCategory === sub.id ? 'active' : ''}`}
+                            onClick={() => navigateToCategory(sub.id)}
+                          >
+                            <span>{sub.name}</span>
+                            <ChevronRight size={14} color="var(--text-muted)" />
+                          </button>
+                        ))}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </li>
+              );
+            })}
+
+            <li>
+              <span
+                className={`nav-link ${currentView === 'shop' && selectedCategory === 'bestseller' ? 'active' : ''}`}
+                onClick={() => navigateToCategory('bestseller')}
+              >
+                Bestseller
+              </span>
+            </li>
+
+            <li>
+              <span
+                className={`nav-link ${currentView === 'track' ? 'active' : ''}`}
+                onClick={() => navigateToView('track')}
+              >
+                Track Order
+              </span>
+            </li>
           </ul>
 
           {/* Right Actions */}
@@ -102,7 +204,7 @@ export const Navbar = ({ currentView, setCurrentView }) => {
                   <Search size={15} color="var(--gold-primary)" style={{ marginRight: '0.4rem' }} />
                   <input
                     type="text"
-                    placeholder="Search Rolex, Casio..."
+                    placeholder="Search watches, goggles, perfumes..."
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
@@ -115,10 +217,10 @@ export const Navbar = ({ currentView, setCurrentView }) => {
                       outline: 'none',
                       color: 'var(--text-primary)',
                       fontSize: '0.85rem',
-                      width: 'clamp(110px, 28vw, 180px)'
+                      width: 'clamp(110px, 28vw, 200px)'
                     }}
                   />
-                  <button 
+                  <button
                     onClick={() => { setShowSearchInput(false); setSearchQuery(''); }}
                     style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex' }}
                   >
@@ -132,7 +234,7 @@ export const Navbar = ({ currentView, setCurrentView }) => {
                     setShowSearchInput(true);
                     if (currentView !== 'shop') setCurrentView('shop');
                   }}
-                  title="Search Timepieces"
+                  title="Search Collection"
                 >
                   <Search size={18} />
                 </button>
@@ -143,10 +245,7 @@ export const Navbar = ({ currentView, setCurrentView }) => {
             <button
               className="btn-icon"
               style={{ position: 'relative' }}
-              onClick={() => {
-                setCurrentView('wishlist');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={() => navigateToView('wishlist')}
               title="My Wishlist"
             >
               <Heart size={18} color={wishlist.length > 0 ? '#E11D48' : 'currentColor'} fill={wishlist.length > 0 ? '#E11D48' : 'none'} />
@@ -175,18 +274,18 @@ export const Navbar = ({ currentView, setCurrentView }) => {
         </div>
       </nav>
 
-      {/* Mobile Sidebar Menu with Framer Motion */}
+      {/* Mobile Sidebar Menu with Expandable Categories */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div 
-            className="drawer-overlay" 
+          <motion.div
+            className="drawer-overlay"
             onClick={() => setMobileMenuOpen(false)}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
-            <motion.div 
-              className="drawer-container" 
+            <motion.div
+              className="drawer-container"
               style={{ left: 0, right: 'auto' }}
               onClick={(e) => e.stopPropagation()}
               initial={{ x: '-100%' }}
@@ -196,15 +295,15 @@ export const Navbar = ({ currentView, setCurrentView }) => {
             >
               {/* Header */}
               <div style={{ padding: '1.25rem', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div 
+                <div
                   className="nav-brand"
-                  onClick={() => { setCurrentView('home'); setMobileMenuOpen(false); }}
+                  onClick={() => navigateToView('home')}
                   style={{ cursor: 'pointer' }}
                 >
                   <KhodalLogo size={38} rounded="8px" />
                   <div className="nav-brand-text">
                     <h1>KHODAL FASHION</h1>
-                    <span>LUXURY HOROLOGY</span>
+                    <span>LUXURY BOUTIQUE</span>
                   </div>
                 </div>
                 <button className="btn-icon" onClick={() => setMobileMenuOpen(false)}>
@@ -213,39 +312,152 @@ export const Navbar = ({ currentView, setCurrentView }) => {
               </div>
 
               {/* Menu Links */}
-              <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                {navItems.map((item, idx) => (
-                  <motion.div
-                    key={item.id}
-                    onClick={() => handleNavClick(item)}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: idx * 0.04 }}
-                    style={{
-                      padding: '0.75rem 1rem',
-                      borderRadius: '8px',
-                      background: (currentView === item.id || (currentView === 'shop' && item.category)) ? 'var(--gold-light)' : 'transparent',
-                      color: (currentView === item.id || (currentView === 'shop' && item.category)) ? 'var(--gold-primary)' : 'var(--text-primary)',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between'
-                    }}
-                  >
-                    <span>{item.label}</span>
-                    <span style={{ color: 'var(--gold-primary)', fontSize: '0.8rem' }}>→</span>
-                  </motion.div>
-                ))}
+              <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', overflowY: 'auto', flex: 1 }}>
+                {/* Home */}
+                <div
+                  onClick={() => navigateToView('home')}
+                  style={{
+                    padding: '0.75rem 1rem',
+                    borderRadius: '8px',
+                    background: currentView === 'home' ? 'var(--gold-light)' : 'transparent',
+                    color: currentView === 'home' ? 'var(--gold-primary)' : 'var(--text-primary)',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between'
+                  }}
+                >
+                  <span>Home</span>
+                  <span style={{ color: 'var(--gold-primary)', fontSize: '0.8rem' }}>→</span>
+                </div>
+
+                {/* Expandable Groups: Watches, Goggles, Perfumes */}
+                {CATEGORY_GROUPS.map((group) => {
+                  const isExp = mobileExpanded[group.id];
+                  const active = isGroupActive(group.id);
+                  return (
+                    <div key={group.id} style={{ borderRadius: '8px', border: active ? '1px solid var(--gold-border)' : '1px solid transparent', overflow: 'hidden' }}>
+                      <div
+                        onClick={() => toggleMobileGroup(group.id)}
+                        style={{
+                          padding: '0.75rem 1rem',
+                          background: active ? 'var(--gold-light)' : 'transparent',
+                          color: active ? 'var(--gold-primary)' : 'var(--text-primary)',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <span>{group.name}</span>
+                        <ChevronDown
+                          size={16}
+                          style={{
+                            transition: 'transform 0.2s ease',
+                            transform: isExp ? 'rotate(180deg)' : 'rotate(0deg)'
+                          }}
+                        />
+                      </div>
+
+                      <AnimatePresence initial={false}>
+                        {isExp && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                            style={{ overflow: 'hidden', background: '#FAF9F6' }}
+                          >
+                            <div style={{ padding: '0.35rem 0.75rem 0.5rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                              <div
+                                onClick={() => navigateToCategory(group.id)}
+                                style={{
+                                  padding: '0.5rem 0.75rem',
+                                  borderRadius: '6px',
+                                  fontSize: '0.86rem',
+                                  fontWeight: currentView === 'shop' && selectedCategory === group.id ? 700 : 500,
+                                  color: currentView === 'shop' && selectedCategory === group.id ? 'var(--gold-primary)' : 'var(--text-secondary)',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                All {group.name}
+                              </div>
+                              {group.subcategories.map((sub) => (
+                                <div
+                                  key={sub.id}
+                                  onClick={() => navigateToCategory(sub.id)}
+                                  style={{
+                                    padding: '0.5rem 0.75rem',
+                                    borderRadius: '6px',
+                                    fontSize: '0.86rem',
+                                    fontWeight: currentView === 'shop' && selectedCategory === sub.id ? 700 : 500,
+                                    color: currentView === 'shop' && selectedCategory === sub.id ? 'var(--gold-primary)' : 'var(--text-secondary)',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between'
+                                  }}
+                                >
+                                  <span>{sub.name}</span>
+                                  <ChevronRight size={14} color="var(--text-muted)" />
+                                </div>
+                              ))}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })}
+
+                {/* Bestseller */}
+                <div
+                  onClick={() => navigateToCategory('bestseller')}
+                  style={{
+                    padding: '0.75rem 1rem',
+                    borderRadius: '8px',
+                    background: currentView === 'shop' && selectedCategory === 'bestseller' ? 'var(--gold-light)' : 'transparent',
+                    color: currentView === 'shop' && selectedCategory === 'bestseller' ? 'var(--gold-primary)' : 'var(--text-primary)',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between'
+                  }}
+                >
+                  <span>Bestseller</span>
+                  <span style={{ color: 'var(--gold-primary)', fontSize: '0.8rem' }}>→</span>
+                </div>
+
+                {/* Track Order */}
+                <div
+                  onClick={() => navigateToView('track')}
+                  style={{
+                    padding: '0.75rem 1rem',
+                    borderRadius: '8px',
+                    background: currentView === 'track' ? 'var(--gold-light)' : 'transparent',
+                    color: currentView === 'track' ? 'var(--gold-primary)' : 'var(--text-primary)',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between'
+                  }}
+                >
+                  <span>Track Order</span>
+                  <span style={{ color: 'var(--gold-primary)', fontSize: '0.8rem' }}>→</span>
+                </div>
               </div>
 
               {/* WhatsApp Contact Box in Mobile Menu */}
               <div style={{ marginTop: 'auto', padding: '1.5rem', borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-subtle)' }}>
                 <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
-                  Need help picking a watch? Chat directly with our Khodal Fashion concierge on WhatsApp:
+                  Need help picking a product? Chat directly with Khodal Fashion on WhatsApp:
                 </p>
                 <a
-                  href={`https://api.whatsapp.com/send?phone=91${storeConfig.whatsappNumber}&text=Hello%20Khodal%20Fashion!%20I%20need%20assistance%20picking%20a%20watch.`}
+                  href={`https://api.whatsapp.com/send?phone=91${storeConfig.whatsappNumber}&text=Hello%20Khodal%20Fashion!%20I%20need%20assistance%20picking%20a%20product.`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-whatsapp"

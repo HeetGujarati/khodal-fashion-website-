@@ -122,11 +122,11 @@ export const Footer = ({ setCurrentView }) => {
             <div>
               <h5 className="kf-footer-h">Shop</h5>
               <ul className="kf-footer-list">
-                <li><button onClick={() => goCategory('all')}>All Watches</button></li>
-                <li><button onClick={() => goCategory('mens-watches')}>Men’s Watches</button></li>
-                <li><button onClick={() => goCategory('ladies-watches')}>Women’s Watches</button></li>
-                <li><button onClick={() => goCategory('automatic')}>Automatic</button></li>
-                <li><button onClick={() => goCategory('chronograph')}>Chronograph</button></li>
+                <li><button onClick={() => goCategory('all')}>All Products</button></li>
+                <li><button onClick={() => goCategory('watches')}>Watches</button></li>
+                <li><button onClick={() => goCategory('goggles')}>Goggles</button></li>
+                <li><button onClick={() => goCategory('perfumes')}>Perfumes</button></li>
+                <li><button onClick={() => goCategory('bestseller')}>Bestseller</button></li>
               </ul>
             </div>
 

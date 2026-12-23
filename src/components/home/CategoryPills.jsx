@@ -18,16 +18,18 @@ export const CategoryPills = ({ onCategorySelect }) => {
             EXPLORE BY CATEGORY
           </span>
           <h2 style={{ fontSize: 'clamp(1.7rem, 3.5vw, 2.4rem)', color: 'var(--text-primary)', marginTop: '0.35rem', fontWeight: 600 }}>
-            Curated Horology Collections
+            Curated Luxury Collections
           </h2>
           <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
-            Discover precision movements designed for executive, sport, and formal occasions
+            Explore Watches, Goggles, Perfumes & Bestsellers for Mens and Womens
           </p>
         </div>
 
         <div className="category-pills-grid">
           {categories.map((cat, idx) => {
-            const isSelected = selectedCategory === cat.id;
+            const isSelected =
+              selectedCategory === cat.id ||
+              (cat.subcategories?.some((s) => s.id === selectedCategory));
             return (
               <motion.div
                 key={cat.id}
@@ -52,11 +54,11 @@ export const CategoryPills = ({ onCategorySelect }) => {
                   transition: 'all 0.25s ease'
                 }}
               >
-                {/* Category Thumbnail with Horology Bezel Ring */}
-                <motion.div 
+                {/* Category Thumbnail */}
+                <motion.div
                   style={{
-                    width: '80px',
-                    height: '80px',
+                    width: '84px',
+                    height: '84px',
                     borderRadius: '50%',
                     overflow: 'hidden',
                     marginBottom: '1rem',
@@ -73,23 +75,57 @@ export const CategoryPills = ({ onCategorySelect }) => {
                   />
                 </motion.div>
 
-                <h4 style={{ fontSize: '0.96rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.35rem' }}>
+                <h4 style={{ fontSize: '1.08rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
                   {cat.name}
                 </h4>
 
-                <span style={{ 
-                  fontSize: '0.7rem', 
-                  color: isSelected ? 'var(--gold-dark)' : 'var(--text-muted)', 
-                  marginBottom: '0.85rem',
-                  fontWeight: 600,
-                  background: isSelected ? 'rgba(148, 108, 31, 0.12)' : 'var(--bg-subtle)',
-                  padding: '2px 8px',
-                  borderRadius: '12px'
-                }}>
-                  {cat.badge}
-                </span>
+                <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.85rem', lineHeight: 1.4 }}>
+                  {cat.tagline}
+                </p>
 
-                <div 
+                {/* Direct Mens / Womens Subcategory Chips */}
+                {cat.subcategories && cat.subcategories.length > 0 ? (
+                  <div style={{ display: 'flex', gap: '0.45rem', marginBottom: '0.9rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                    {cat.subcategories.map((sub) => (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelect(sub.id);
+                        }}
+                        style={{
+                          padding: '0.28rem 0.78rem',
+                          borderRadius: '20px',
+                          border: selectedCategory === sub.id ? '1px solid var(--gold-primary)' : '1px solid var(--border-light)',
+                          background: selectedCategory === sub.id ? 'var(--gold-primary)' : '#FBF9F5',
+                          color: selectedCategory === sub.id ? '#FFFFFF' : 'var(--text-primary)',
+                          fontSize: '0.74rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        {sub.name}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <span style={{
+                    fontSize: '0.72rem',
+                    color: isSelected ? 'var(--gold-dark)' : 'var(--gold-primary)',
+                    marginBottom: '0.9rem',
+                    fontWeight: 700,
+                    background: 'var(--gold-light)',
+                    border: '1px solid var(--gold-border)',
+                    padding: '0.25rem 0.75rem',
+                    borderRadius: '20px'
+                  }}>
+                    {cat.badge}
+                  </span>
+                )}
+
+                <div
                   style={{
                     fontSize: '0.78rem',
                     fontWeight: 700,
@@ -98,7 +134,7 @@ export const CategoryPills = ({ onCategorySelect }) => {
                     letterSpacing: '0.03em'
                   }}
                 >
-                  {isSelected ? '● Viewing Collection' : 'Explore →'}
+                  {isSelected ? '● Viewing Collection' : `Explore ${cat.name} →`}
                 </div>
               </motion.div>
             );
