@@ -74,7 +74,7 @@ export const HeroBanner = ({ onExploreClick }) => {
             </p>
 
             {/* CTAs */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', marginBottom: '2.5rem' }}>
+            <div className="hero-cta-row">
               <motion.button 
                 whileHover={{ scale: 1.02, y: -1 }}
                 whileTap={{ scale: 0.98 }}

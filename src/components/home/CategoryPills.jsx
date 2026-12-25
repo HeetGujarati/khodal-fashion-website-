@@ -33,6 +33,7 @@ export const CategoryPills = ({ onCategorySelect }) => {
             return (
               <motion.div
                 key={cat.id}
+                className="kf-cat-card"
                 onClick={() => handleSelect(cat.id)}
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -42,7 +43,6 @@ export const CategoryPills = ({ onCategorySelect }) => {
                   background: isSelected ? 'linear-gradient(180deg, #FBF8F2 0%, #F7F1E6 100%)' : '#FFFFFF',
                   border: isSelected ? '1.5px solid var(--gold-primary)' : '1px solid var(--border-subtle)',
                   borderRadius: '14px',
-                  padding: '1.5rem 1rem',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -56,12 +56,10 @@ export const CategoryPills = ({ onCategorySelect }) => {
               >
                 {/* Category Thumbnail */}
                 <motion.div
+                  className="kf-cat-thumb"
                   style={{
-                    width: '84px',
-                    height: '84px',
                     borderRadius: '50%',
                     overflow: 'hidden',
-                    marginBottom: '1rem',
                     border: isSelected ? '3px solid var(--gold-primary)' : '2px solid rgba(148, 108, 31, 0.28)',
                     boxShadow: isSelected ? '0 0 0 4px rgba(148, 108, 31, 0.18), 0 6px 16px rgba(0,0,0,0.1)' : '0 3px 10px rgba(0,0,0,0.06)',
                     background: '#F5F4F0'
@@ -75,17 +73,17 @@ export const CategoryPills = ({ onCategorySelect }) => {
                   />
                 </motion.div>
 
-                <h4 style={{ fontSize: '1.08rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
+                <h4 className="kf-cat-title" style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                   {cat.name}
                 </h4>
 
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '0.85rem', lineHeight: 1.4 }}>
+                <p className="kf-cat-tagline" style={{ color: 'var(--text-muted)', lineHeight: 1.4 }}>
                   {cat.tagline}
                 </p>
 
                 {/* Direct Mens / Womens Subcategory Chips */}
                 {cat.subcategories && cat.subcategories.length > 0 ? (
-                  <div style={{ display: 'flex', gap: '0.45rem', marginBottom: '0.9rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <div className="kf-cat-chips">
                     {cat.subcategories.map((sub) => (
                       <button
                         key={sub.id}
@@ -94,16 +92,11 @@ export const CategoryPills = ({ onCategorySelect }) => {
                           e.stopPropagation();
                           handleSelect(sub.id);
                         }}
+                        className="kf-cat-chip"
                         style={{
-                          padding: '0.28rem 0.78rem',
-                          borderRadius: '20px',
                           border: selectedCategory === sub.id ? '1px solid var(--gold-primary)' : '1px solid var(--border-light)',
                           background: selectedCategory === sub.id ? 'var(--gold-primary)' : '#FBF9F5',
-                          color: selectedCategory === sub.id ? '#FFFFFF' : 'var(--text-primary)',
-                          fontSize: '0.74rem',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease'
+                          color: selectedCategory === sub.id ? '#FFFFFF' : 'var(--text-primary)'
                         }}
                       >
                         {sub.name}
@@ -112,13 +105,13 @@ export const CategoryPills = ({ onCategorySelect }) => {
                   </div>
                 ) : (
                   <span style={{
-                    fontSize: '0.72rem',
+                    fontSize: '0.7rem',
                     color: isSelected ? 'var(--gold-dark)' : 'var(--gold-primary)',
-                    marginBottom: '0.9rem',
+                    marginBottom: '0.7rem',
                     fontWeight: 700,
                     background: 'var(--gold-light)',
                     border: '1px solid var(--gold-border)',
-                    padding: '0.25rem 0.75rem',
+                    padding: '0.22rem 0.65rem',
                     borderRadius: '20px'
                   }}>
                     {cat.badge}
@@ -126,15 +119,16 @@ export const CategoryPills = ({ onCategorySelect }) => {
                 )}
 
                 <div
+                  className="kf-cat-explore"
                   style={{
-                    fontSize: '0.78rem',
+                    fontSize: '0.76rem',
                     fontWeight: 700,
                     color: isSelected ? 'var(--gold-primary)' : 'var(--text-secondary)',
                     marginTop: 'auto',
                     letterSpacing: '0.03em'
                   }}
                 >
-                  {isSelected ? '● Viewing Collection' : `Explore ${cat.name} →`}
+                  {isSelected ? '● Viewing' : `Explore →`}
                 </div>
               </motion.div>
             );

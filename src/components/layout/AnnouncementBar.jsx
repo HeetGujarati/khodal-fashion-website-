@@ -42,9 +42,9 @@ export const AnnouncementBar = () => {
         </div>
 
         {/* Center: Live Rotating Announcement */}
-        <div className="announcement-ticker" style={{ margin: '0 auto', textAlign: 'center' }}>
-          <Sparkles size={13} color="var(--gold-accent)" />
-          <span style={{ letterSpacing: '0.03em', fontSize: '0.8rem' }}>
+        <div className="announcement-ticker" style={{ margin: '0 auto', textAlign: 'center', minWidth: 0, maxWidth: '100%' }}>
+          <Sparkles size={12} color="var(--gold-accent)" style={{ flexShrink: 0 }} />
+          <span className="announcement-text">
             {storeConfig.announcements[currentIdx] || '100% Original Certified Luxury Watches | Direct WhatsApp Concierge'}
           </span>
         </div>

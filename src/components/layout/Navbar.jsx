@@ -50,6 +50,7 @@ export const Navbar = ({ currentView, setCurrentView }) => {
     setCurrentView('shop');
     setOpenDropdown(null);
     setMobileMenuOpen(false);
+    setShowSearchInput(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -57,6 +58,7 @@ export const Navbar = ({ currentView, setCurrentView }) => {
     setCurrentView(view);
     setOpenDropdown(null);
     setMobileMenuOpen(false);
+    setShowSearchInput(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -79,25 +81,31 @@ export const Navbar = ({ currentView, setCurrentView }) => {
           {/* Mobile Menu Button */}
           <button
             className="btn-icon d-lg-none"
-            onClick={() => setMobileMenuOpen(true)}
+            onClick={() => {
+              setMobileMenuOpen(true);
+              setShowSearchInput(false);
+            }}
             aria-label="Open navigation menu"
-            style={{ display: 'flex' }}
+            style={{ display: 'flex', flexShrink: 0 }}
           >
-            <Menu size={20} />
+            <Menu size={19} />
           </button>
 
           {/* Brand Logo - Khodal Fashion */}
           <motion.div
             className="nav-brand"
             onClick={() => navigateToView('home')}
-            style={{ cursor: 'pointer' }}
+            style={{ cursor: 'pointer', minWidth: 0 }}
             whileHover={{ scale: 1.02 }}
             transition={{ duration: 0.2 }}
           >
-            <KhodalLogo size={42} rounded="10px" />
+            <div className="nav-logo-wrap">
+              <KhodalLogo size={40} rounded="10px" />
+            </div>
             <div className="nav-brand-text">
               <h1>KHODAL FASHION</h1>
-              <span>WATCHES • GOGGLES • PERFUMES</span>
+              <span className="nav-tagline-desktop">WATCHES • GOGGLES • PERFUMES</span>
+              <span className="nav-tagline-mobile">LUXURY BOUTIQUE</span>
             </div>
           </motion.div>
 
@@ -197,11 +205,11 @@ export const Navbar = ({ currentView, setCurrentView }) => {
 
           {/* Right Actions */}
           <div className="nav-actions">
-            {/* Search Toggle */}
-            <div style={{ position: 'relative' }}>
+            {/* Desktop Inline Search */}
+            <div className="d-none d-lg-block" style={{ position: 'relative' }}>
               {showSearchInput ? (
-                <div style={{ display: 'flex', alignItems: 'center', background: '#FFFFFF', border: '1px solid var(--gold-primary)', borderRadius: '25px', padding: '0.25rem 0.75rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
-                  <Search size={15} color="var(--gold-primary)" style={{ marginRight: '0.4rem' }} />
+                <div style={{ display: 'flex', alignItems: 'center', background: '#FFFFFF', border: '1px solid var(--gold-primary)', borderRadius: '25px', padding: '0.28rem 0.8rem', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
+                  <Search size={15} color="var(--gold-primary)" style={{ marginRight: '0.4rem', flexShrink: 0 }} />
                   <input
                     type="text"
                     placeholder="Search watches, goggles, perfumes..."
@@ -216,13 +224,14 @@ export const Navbar = ({ currentView, setCurrentView }) => {
                       border: 'none',
                       outline: 'none',
                       color: 'var(--text-primary)',
-                      fontSize: '0.85rem',
-                      width: 'clamp(110px, 28vw, 200px)'
+                      fontSize: '0.84rem',
+                      width: '210px'
                     }}
                   />
                   <button
                     onClick={() => { setShowSearchInput(false); setSearchQuery(''); }}
                     style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex' }}
+                    aria-label="Close search"
                   >
                     <X size={15} />
                   </button>
@@ -232,21 +241,37 @@ export const Navbar = ({ currentView, setCurrentView }) => {
                   className="btn-icon"
                   onClick={() => {
                     setShowSearchInput(true);
-                    if (currentView !== 'shop') setCurrentView('shop');
                   }}
                   title="Search Collection"
+                  aria-label="Search Collection"
                 >
                   <Search size={18} />
                 </button>
               )}
             </div>
 
-            {/* Wishlist Button */}
+            {/* Mobile Search Toggle (opens slide-down bar below header) */}
             <button
-              className="btn-icon"
-              style={{ position: 'relative' }}
+              className="btn-icon d-lg-none"
+              style={{
+                display: 'flex',
+                flexShrink: 0,
+                background: showSearchInput ? 'var(--gold-light)' : undefined,
+                borderColor: showSearchInput ? 'var(--gold-primary)' : undefined
+              }}
+              onClick={() => setShowSearchInput((prev) => !prev)}
+              aria-label={showSearchInput ? 'Close search' : 'Open search'}
+            >
+              {showSearchInput ? <X size={18} color="var(--gold-primary)" /> : <Search size={18} />}
+            </button>
+
+            {/* Wishlist Button (desktop/tablet; on mobile it's in bottom bar as "Saved") */}
+            <button
+              className="btn-icon d-none d-md-flex"
+              style={{ position: 'relative', flexShrink: 0 }}
               onClick={() => navigateToView('wishlist')}
               title="My Wishlist"
+              aria-label="My Wishlist"
             >
               <Heart size={18} color={wishlist.length > 0 ? '#E11D48' : 'currentColor'} fill={wishlist.length > 0 ? '#E11D48' : 'none'} />
               {wishlist.length > 0 && (
@@ -259,9 +284,10 @@ export const Navbar = ({ currentView, setCurrentView }) => {
             {/* Shopping Cart Drawer Trigger */}
             <button
               className="btn-icon"
-              style={{ position: 'relative', background: 'var(--gold-light)', borderColor: 'var(--gold-border)' }}
+              style={{ position: 'relative', flexShrink: 0, background: 'var(--gold-light)', borderColor: 'var(--gold-border)' }}
               onClick={() => setIsCartOpen(true)}
               title="View Cart"
+              aria-label="View Cart"
             >
               <ShoppingBag size={18} color="var(--gold-primary)" />
               {cartTotalItems > 0 && (
@@ -272,6 +298,46 @@ export const Navbar = ({ currentView, setCurrentView }) => {
             </button>
           </div>
         </div>
+
+        {/* Mobile Full-Width Slide-Down Search Panel */}
+        <AnimatePresence>
+          {showSearchInput && (
+            <motion.div
+              className="mobile-search-panel d-lg-none"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+            >
+              <div className="container" style={{ paddingTop: '0.6rem', paddingBottom: '0.7rem' }}>
+                <div className="mobile-search-box">
+                  <Search size={16} color="var(--gold-primary)" style={{ flexShrink: 0 }} />
+                  <input
+                    type="text"
+                    placeholder="Search watches, goggles, perfumes..."
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      if (currentView !== 'shop') setCurrentView('shop');
+                    }}
+                    autoFocus
+                    className="mobile-search-input"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '2px' }}
+                      aria-label="Clear search"
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </nav>
 
       {/* Mobile Sidebar Menu with Expandable Categories */}
@@ -285,7 +351,7 @@ export const Navbar = ({ currentView, setCurrentView }) => {
             exit={{ opacity: 0 }}
           >
             <motion.div
-              className="drawer-container"
+              className="drawer-container mobile-drawer"
               style={{ left: 0, right: 'auto' }}
               onClick={(e) => e.stopPropagation()}
               initial={{ x: '-100%' }}
@@ -294,34 +360,35 @@ export const Navbar = ({ currentView, setCurrentView }) => {
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             >
               {/* Header */}
-              <div style={{ padding: '1.25rem', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ padding: '1.1rem 1.25rem', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div
                   className="nav-brand"
                   onClick={() => navigateToView('home')}
                   style={{ cursor: 'pointer' }}
                 >
-                  <KhodalLogo size={38} rounded="8px" />
+                  <KhodalLogo size={36} rounded="8px" />
                   <div className="nav-brand-text">
-                    <h1>KHODAL FASHION</h1>
-                    <span>LUXURY BOUTIQUE</span>
+                    <h1 style={{ fontSize: '1.05rem' }}>KHODAL FASHION</h1>
+                    <span style={{ display: 'block', fontSize: '0.58rem' }}>LUXURY BOUTIQUE</span>
                   </div>
                 </div>
-                <button className="btn-icon" onClick={() => setMobileMenuOpen(false)}>
+                <button className="btn-icon" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu">
                   <X size={18} />
                 </button>
               </div>
 
               {/* Menu Links */}
-              <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', overflowY: 'auto', flex: 1 }}>
+              <div style={{ padding: '1rem 1.15rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', overflowY: 'auto', flex: 1 }}>
                 {/* Home */}
                 <div
                   onClick={() => navigateToView('home')}
                   style={{
-                    padding: '0.75rem 1rem',
-                    borderRadius: '8px',
+                    padding: '0.78rem 1rem',
+                    borderRadius: '10px',
                     background: currentView === 'home' ? 'var(--gold-light)' : 'transparent',
                     color: currentView === 'home' ? 'var(--gold-primary)' : 'var(--text-primary)',
                     fontWeight: 600,
+                    fontSize: '0.94rem',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -329,7 +396,7 @@ export const Navbar = ({ currentView, setCurrentView }) => {
                   }}
                 >
                   <span>Home</span>
-                  <span style={{ color: 'var(--gold-primary)', fontSize: '0.8rem' }}>→</span>
+                  <ChevronRight size={15} color="var(--gold-primary)" />
                 </div>
 
                 {/* Expandable Groups: Watches, Goggles, Perfumes */}
@@ -337,14 +404,15 @@ export const Navbar = ({ currentView, setCurrentView }) => {
                   const isExp = mobileExpanded[group.id];
                   const active = isGroupActive(group.id);
                   return (
-                    <div key={group.id} style={{ borderRadius: '8px', border: active ? '1px solid var(--gold-border)' : '1px solid transparent', overflow: 'hidden' }}>
+                    <div key={group.id} style={{ borderRadius: '10px', border: active ? '1px solid var(--gold-border)' : '1px solid var(--border-subtle)', overflow: 'hidden', background: '#FFFFFF' }}>
                       <div
                         onClick={() => toggleMobileGroup(group.id)}
                         style={{
-                          padding: '0.75rem 1rem',
+                          padding: '0.78rem 1rem',
                           background: active ? 'var(--gold-light)' : 'transparent',
                           color: active ? 'var(--gold-primary)' : 'var(--text-primary)',
                           fontWeight: 600,
+                          fontSize: '0.94rem',
                           cursor: 'pointer',
                           display: 'flex',
                           alignItems: 'center',
@@ -368,13 +436,13 @@ export const Navbar = ({ currentView, setCurrentView }) => {
                             animate={{ height: 'auto', opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
                             transition={{ duration: 0.2 }}
-                            style={{ overflow: 'hidden', background: '#FAF9F6' }}
+                            style={{ overflow: 'hidden', background: '#FAF9F6', borderTop: '1px solid var(--border-subtle)' }}
                           >
-                            <div style={{ padding: '0.35rem 0.75rem 0.5rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                            <div style={{ padding: '0.35rem 0.65rem 0.45rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                               <div
                                 onClick={() => navigateToCategory(group.id)}
                                 style={{
-                                  padding: '0.5rem 0.75rem',
+                                  padding: '0.52rem 0.75rem',
                                   borderRadius: '6px',
                                   fontSize: '0.86rem',
                                   fontWeight: currentView === 'shop' && selectedCategory === group.id ? 700 : 500,
@@ -389,7 +457,7 @@ export const Navbar = ({ currentView, setCurrentView }) => {
                                   key={sub.id}
                                   onClick={() => navigateToCategory(sub.id)}
                                   style={{
-                                    padding: '0.5rem 0.75rem',
+                                    padding: '0.52rem 0.75rem',
                                     borderRadius: '6px',
                                     fontSize: '0.86rem',
                                     fontWeight: currentView === 'shop' && selectedCategory === sub.id ? 700 : 500,
@@ -416,11 +484,12 @@ export const Navbar = ({ currentView, setCurrentView }) => {
                 <div
                   onClick={() => navigateToCategory('bestseller')}
                   style={{
-                    padding: '0.75rem 1rem',
-                    borderRadius: '8px',
+                    padding: '0.78rem 1rem',
+                    borderRadius: '10px',
                     background: currentView === 'shop' && selectedCategory === 'bestseller' ? 'var(--gold-light)' : 'transparent',
                     color: currentView === 'shop' && selectedCategory === 'bestseller' ? 'var(--gold-primary)' : 'var(--text-primary)',
                     fontWeight: 600,
+                    fontSize: '0.94rem',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -428,18 +497,39 @@ export const Navbar = ({ currentView, setCurrentView }) => {
                   }}
                 >
                   <span>Bestseller</span>
-                  <span style={{ color: 'var(--gold-primary)', fontSize: '0.8rem' }}>→</span>
+                  <ChevronRight size={15} color="var(--gold-primary)" />
+                </div>
+
+                {/* Wishlist */}
+                <div
+                  onClick={() => navigateToView('wishlist')}
+                  style={{
+                    padding: '0.78rem 1rem',
+                    borderRadius: '10px',
+                    background: currentView === 'wishlist' ? 'var(--gold-light)' : 'transparent',
+                    color: currentView === 'wishlist' ? 'var(--gold-primary)' : 'var(--text-primary)',
+                    fontWeight: 600,
+                    fontSize: '0.94rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between'
+                  }}
+                >
+                  <span>Wishlist {wishlist.length > 0 ? `(${wishlist.length})` : ''}</span>
+                  <ChevronRight size={15} color="var(--gold-primary)" />
                 </div>
 
                 {/* Track Order */}
                 <div
                   onClick={() => navigateToView('track')}
                   style={{
-                    padding: '0.75rem 1rem',
-                    borderRadius: '8px',
+                    padding: '0.78rem 1rem',
+                    borderRadius: '10px',
                     background: currentView === 'track' ? 'var(--gold-light)' : 'transparent',
                     color: currentView === 'track' ? 'var(--gold-primary)' : 'var(--text-primary)',
                     fontWeight: 600,
+                    fontSize: '0.94rem',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -447,23 +537,23 @@ export const Navbar = ({ currentView, setCurrentView }) => {
                   }}
                 >
                   <span>Track Order</span>
-                  <span style={{ color: 'var(--gold-primary)', fontSize: '0.8rem' }}>→</span>
+                  <ChevronRight size={15} color="var(--gold-primary)" />
                 </div>
               </div>
 
               {/* WhatsApp Contact Box in Mobile Menu */}
-              <div style={{ marginTop: 'auto', padding: '1.5rem', borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-subtle)' }}>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
-                  Need help picking a product? Chat directly with Khodal Fashion on WhatsApp:
+              <div style={{ marginTop: 'auto', padding: '1.15rem 1.25rem calc(1.15rem + env(safe-area-inset-bottom, 0px))', borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-subtle)' }}>
+                <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: '0.65rem', lineHeight: 1.45 }}>
+                  Need help choosing? Chat directly on WhatsApp:
                 </p>
                 <a
                   href={`https://api.whatsapp.com/send?phone=91${storeConfig.whatsappNumber}&text=Hello%20Khodal%20Fashion!%20I%20need%20assistance%20picking%20a%20product.`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-whatsapp"
-                  style={{ width: '100%' }}
+                  style={{ width: '100%', fontSize: '0.86rem', padding: '0.7rem 1rem' }}
                 >
-                  Chat on WhatsApp (+91 {storeConfig.whatsappNumber})
+                  WhatsApp (+91 {storeConfig.whatsappNumber})
                 </a>
               </div>
             </motion.div>

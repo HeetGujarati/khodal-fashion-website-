@@ -48,22 +48,12 @@ export const HomePage = ({ setCurrentView, onSelectProduct }) => {
             </h2>
 
             {/* Filter Tabs */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.45rem', background: '#FFFFFF', padding: '0.35rem', borderRadius: '35px', border: '1px solid var(--border-subtle)', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
+            <div className="home-tabs-bar">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  style={{
-                    padding: '0.52rem 1.25rem',
-                    borderRadius: '30px',
-                    background: activeTab === tab.id ? '#121826' : 'transparent',
-                    color: activeTab === tab.id ? '#FFFFFF' : 'var(--text-secondary)',
-                    fontWeight: 600,
-                    fontSize: '0.84rem',
-                    border: 'none',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s'
-                  }}
+                  className={`home-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
                 >
                   {tab.label}
                 </button>
